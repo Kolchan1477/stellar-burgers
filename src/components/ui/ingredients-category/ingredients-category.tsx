@@ -9,6 +9,7 @@ export const IngredientsCategoryUI = ({
   titleRef,
   ingredients,
   ingredientsCounters,
+  handleAdd, // <-- 1. ВЫТАЩИЛИ ИЗ ПРОПСОВ
   ref,
 }: TIngredientsCategoryUIProps): React.JSX.Element => (
   <>
@@ -21,6 +22,7 @@ export const IngredientsCategoryUI = ({
           ingredient={ingredient}
           key={ingredient._id}
           count={ingredientsCounters[ingredient._id]}
+          handleAdd={() => handleAdd(ingredient)} // <-- 2. ПЕРЕДАЛИ ДАЛЬШЕ
         />
       ))}
     </ul>

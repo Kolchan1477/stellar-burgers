@@ -13,4 +13,6 @@ export type BurgerIngredientsUIProps = {
   mainsRef: (node?: Element | null) => void;
   saucesRef: (node?: Element | null) => void;
   onTabClick: (val: string) => void;
+  // ДОБАВЛЯЕМ ВОТ ЭТУ СТРОКУ:
+  handleAddIngredient: (ingredient: TIngredient) => void;
 };

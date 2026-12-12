@@ -1,24 +1,25 @@
 import { Preloader, OrderInfoUI } from '@ui';
 import { useMemo } from 'react';
+import { useParams } from 'react-router-dom';
+
+import { useSelector } from '../../services/store';
 
 import type { TIngredient } from '@utils-types';
 
 export const OrderInfo = (): React.JSX.Element => {
-  /** TODO: взять переменные orderData и ingredients из стора */
-  const orderData = {
-    createdAt: '',
-    ingredients: [],
-    _id: '',
-    status: '',
-    name: '',
-    updatedAt: 'string',
-    number: 0,
-  };
+  const { number } = useParams();
 
-  const ingredients: TIngredient[] = [];
+  const { orders, profileOrders } = useSelector((state) => state.feed);
+  const ingredients = useSelector((state) => state.ingredients.ingredients);
 
-  /* Готовим данные для отображения */
+  // 1. Заменили || на ??
+  const orderData =
+    orders.find((order) => order.number === Number(number)) ??
+    profileOrders.find((order) => order.number === Number(number));
+
   const orderInfo = useMemo(() => {
+    // 2. Исправили логическую ошибку. Теперь проверяем через ||
+    // (если хотя бы одного элемента нет — возвращаем null)
     if (!orderData || !ingredients.length) return null;
 
     const date = new Date(orderData.createdAt);

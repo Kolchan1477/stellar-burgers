@@ -1,24 +1,24 @@
 import { ProfileUI } from '@ui-pages';
 import { type SyntheticEvent, useEffect, useState } from 'react';
 
+import { useSelector, useDispatch } from '../../services/store';
+import { updateUser } from '../../services/userSlice';
+
 export const Profile = (): React.JSX.Element => {
-  /** TODO: Взять переменную из стора */
-  const user = {
-    name: '',
-    email: '',
-  };
+  const dispatch = useDispatch();
+  const user = useSelector((state) => state.user.user);
 
   const [formValue, setFormValue] = useState({
-    name: user.name,
-    email: user.email,
+    name: user?.name ?? '',
+    email: user?.email ?? '',
     password: '',
   });
 
   useEffect(() => {
     setFormValue((prevState) => ({
       ...prevState,
-      name: user?.name || '',
-      email: user?.email || '',
+      name: user?.name ?? '',
+      email: user?.email ?? '',
     }));
   }, [user]);
 
@@ -27,15 +27,32 @@ export const Profile = (): React.JSX.Element => {
     formValue.email !== user?.email ||
     !!formValue.password;
 
-  const handleSubmit = (e: SyntheticEvent): void => {
+  // Делаем функцию асинхронной
+  const handleSubmit = async (e: SyntheticEvent): Promise<void> => {
     e.preventDefault();
+
+    const dataToUpdate: { name?: string; email?: string; password?: string } = {};
+
+    if (formValue.name !== user?.name) dataToUpdate.name = formValue.name;
+    if (formValue.email !== user?.email) dataToUpdate.email = formValue.email;
+    if (formValue.password) dataToUpdate.password = formValue.password;
+
+    try {
+      // Ждем завершения запроса
+      await dispatch(updateUser(dataToUpdate)).unwrap();
+
+      // Очищаем пароль только после успешного сохранения
+      setFormValue((prev) => ({ ...prev, password: '' }));
+    } catch (err) {
+      console.error('Ошибка обновления профиля:', err);
+    }
   };
 
   const handleCancel = (e: SyntheticEvent): void => {
     e.preventDefault();
     setFormValue({
-      name: user.name,
-      email: user.email,
+      name: user?.name ?? '',
+      email: user?.email ?? '',
       password: '',
     });
   };
@@ -47,12 +64,17 @@ export const Profile = (): React.JSX.Element => {
     }));
   };
 
+  // Обертка для передачи в UI (чтобы TypeScript не ругался на Promise)
+  const onSubmit = (e: SyntheticEvent): void => {
+    void handleSubmit(e);
+  };
+
   return (
     <ProfileUI
       formValue={formValue}
       isFormChanged={isFormChanged}
       handleCancel={handleCancel}
-      handleSubmit={handleSubmit}
+      handleSubmit={onSubmit} // <-- Передаем обертку
       handleInputChange={handleInputChange}
     />
   );

@@ -1,28 +1,35 @@
 import { FeedInfoUI } from '@ui';
 
-import type { TOrder } from '@utils-types';
+import { useSelector } from '../../services/store';
 
-const getOrders = (orders: TOrder[], status: string): number[] =>
-  orders
-    .filter((item) => item.status === status)
-    .map((item) => item.number)
-    .slice(0, 20);
+import type { TFeedState } from '@utils-types'; // <-- 1. Импортируем тип
 
+// 2. Указываем тип возвращаемого значения
 export const FeedInfo = (): React.JSX.Element => {
-  const feed = {
-    orders: [],
-    total: 0,
-    totalToday: 0,
+  const { orders, total, totalToday } = useSelector((state) => state.feed);
+
+  const readyOrders = orders
+    .filter((order) => order.status === 'done')
+    .map((order) => order.number);
+
+  const pendingOrders = orders
+    .filter((order) => order.status === 'pending' || order.status === 'created')
+    .map((order) => order.number);
+
+  // 3. Создаем объект feed и приводим его к нужному типу (без any)
+  const feedData: TFeedState = {
+    total,
+    totalToday,
+    orders,
     isLoading: false,
     error: null,
   };
-  const orders: TOrder[] = [];
-
-  const readyOrders = getOrders(orders, 'done');
-
-  const pendingOrders = getOrders(orders, 'pending');
 
   return (
-    <FeedInfoUI readyOrders={readyOrders} pendingOrders={pendingOrders} feed={feed} />
+    <FeedInfoUI
+      feed={feedData} // <-- Передаем объект правильного типа
+      readyOrders={readyOrders}
+      pendingOrders={pendingOrders}
+    />
   );
 };

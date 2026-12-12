@@ -18,44 +18,47 @@ export const BurgerIngredientsUI = memo(function BurgerIngredientsUI({
   mainsRef,
   saucesRef,
   onTabClick,
+  handleAddIngredient,
 }: BurgerIngredientsUIProps): React.JSX.Element {
   return (
-    <>
-      <section className={styles.burger_ingredients}>
-        <nav>
-          <ul className={styles.menu}>
-            <Tab value="bun" active={currentTab === 'bun'} onClick={onTabClick}>
-              Булки
-            </Tab>
-            <Tab value="main" active={currentTab === 'main'} onClick={onTabClick}>
-              Начинки
-            </Tab>
-            <Tab value="sauce" active={currentTab === 'sauce'} onClick={onTabClick}>
-              Соусы
-            </Tab>
-          </ul>
-        </nav>
-        <div className={styles.content}>
-          <IngredientsCategory
-            title="Булки"
-            titleRef={titleBunRef}
-            ingredients={buns}
-            ref={bunsRef}
-          />
-          <IngredientsCategory
-            title="Начинки"
-            titleRef={titleMainRef}
-            ingredients={mains}
-            ref={mainsRef}
-          />
-          <IngredientsCategory
-            title="Соусы"
-            titleRef={titleSaucesRef}
-            ingredients={sauces}
-            ref={saucesRef}
-          />
-        </div>
-      </section>
-    </>
+    <section className={styles.burger_ingredients}>
+      <nav>
+        <ul className={styles.menu}>
+          {/* ВОЗВРАЩАЕМ ТАБЫ */}
+          <Tab value="bun" active={currentTab === 'bun'} onClick={onTabClick}>
+            Булки
+          </Tab>
+          <Tab value="main" active={currentTab === 'main'} onClick={onTabClick}>
+            Начинки
+          </Tab>
+          <Tab value="sauce" active={currentTab === 'sauce'} onClick={onTabClick}>
+            Соусы
+          </Tab>
+        </ul>
+      </nav>
+      <div className={styles.content}>
+        <IngredientsCategory
+          title="Булки"
+          titleRef={titleBunRef}
+          ingredients={buns}
+          ref={bunsRef}
+          handleAdd={handleAddIngredient}
+        />
+        <IngredientsCategory
+          title="Начинки"
+          titleRef={titleMainRef}
+          ingredients={mains}
+          ref={mainsRef}
+          handleAdd={handleAddIngredient}
+        />
+        <IngredientsCategory
+          title="Соусы"
+          titleRef={titleSaucesRef}
+          ingredients={sauces}
+          ref={saucesRef}
+          handleAdd={handleAddIngredient}
+        />
+      </div>
+    </section>
   );
 });

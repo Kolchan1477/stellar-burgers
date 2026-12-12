@@ -21,7 +21,7 @@ export const FeedUI = memo(function FeedUI({
           <OrdersList orders={orders} />
         </div>
         <div className={styles.columnInfo}>
-          <FeedInfo />
+          <FeedInfo /> {/* <-- Просто вызываем без пропсов */}
         </div>
       </div>
     </main>

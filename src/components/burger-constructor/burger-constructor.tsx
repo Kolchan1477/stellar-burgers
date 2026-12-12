@@ -1,35 +1,66 @@
+// src/components/burger-constructor/burger-constructor.tsx
 import { BurgerConstructorUI } from '@ui';
 import { useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 
-import type { TConstructorIngredient, TConstructorState, TOrder } from '@utils-types';
+import { clearConstructor } from '../../services/constructorSlice';
+import { createOrder, closeOrderModal } from '../../services/orderSlice';
+import { useSelector, useDispatch } from '../../services/store';
+
+import type { TConstructorIngredient } from '@utils-types'; // <-- Импортируем тип
 
 export const BurgerConstructor = (): React.JSX.Element | null => {
-  /** TODO: Взять переменные constructorItems, orderRequest и orderModalData из стора */
-  const constructorItems: TConstructorState = {
-    bun: null,
-    ingredients: [],
-  };
-  const orderRequest = false;
-  const orderModalData: TOrder | null = null;
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
 
+  const rawConstructorItems = useSelector((state) => state.burgerConstructor);
+  const orderState = useSelector((state) => state.order);
+  const user = useSelector((state) => state.user.user);
+
+  const constructorItems = {
+    bun: rawConstructorItems?.bun ?? null,
+    ingredients: rawConstructorItems?.ingredients ?? [],
+  };
+
+  const orderRequest = orderState?.orderRequest ?? false;
+  const orderModalData = orderState?.orderModalData ?? null;
+
+  // 1. Указываем возвращаемый тип void
   const onOrderClick = (): void => {
     if (!constructorItems.bun || orderRequest) return;
-    // TODO: Оформить заказ
+
+    if (!user) {
+      // 2. Добавляем void для navigate
+      void navigate('/login');
+      return;
+    }
+
+    const ingredientIds = [
+      constructorItems.bun._id,
+      ...constructorItems.ingredients.map((item: TConstructorIngredient) => item._id), // <-- Типизируем item
+      constructorItems.bun._id,
+    ];
+
+    // 3. Добавляем void для dispatch
+    void dispatch(createOrder(ingredientIds));
   };
 
-  const closeOrderModal = (): void => {
-    // TODO: Закрыть модальное окно и сбросить заказ
+  // 4. Указываем возвращаемый тип void
+  const closeOrderModalHandler = (): void => {
+    dispatch(closeOrderModal());
+    dispatch(clearConstructor());
   };
 
-  const price = useMemo(
-    () =>
+  const price = useMemo(() => {
+    return (
       (constructorItems.bun ? constructorItems.bun.price * 2 : 0) +
+      // 5. Заменяем any на TConstructorIngredient
       constructorItems.ingredients.reduce(
         (s: number, v: TConstructorIngredient) => s + v.price,
         0
-      ),
-    [constructorItems]
-  );
+      )
+    );
+  }, [constructorItems]);
 
   return (
     <BurgerConstructorUI
@@ -38,7 +69,7 @@ export const BurgerConstructor = (): React.JSX.Element | null => {
       constructorItems={constructorItems}
       orderModalData={orderModalData}
       onOrderClick={onOrderClick}
-      closeOrderModal={closeOrderModal}
+      closeOrderModal={closeOrderModalHandler}
     />
   );
 };
