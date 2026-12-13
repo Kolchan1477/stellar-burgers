@@ -10,8 +10,20 @@ export const ProfileOrders = (): React.JSX.Element => {
   const orders = useSelector((state) => state.feed.profileOrders);
 
   useEffect(() => {
-    // Добавили void перед dispatch
+    // 1. Загружаем историю при монтировании компонента
     void dispatch(fetchProfileOrders());
+
+    // 2. Настраиваем автообновление каждые 15 секунд
+    // Добавили : void для функции-коллбэка
+    const interval = setInterval((): void => {
+      void dispatch(fetchProfileOrders());
+    }, 15000);
+
+    // 3. Очищаем таймер при размонтировании
+    // Добавили : void для функции очистки
+    return (): void => {
+      clearInterval(interval);
+    };
   }, [dispatch]);
 
   return <ProfileOrdersUI orders={orders} />;

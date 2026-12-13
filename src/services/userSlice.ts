@@ -6,8 +6,9 @@ import {
   loginUserApi,
   updateUserApi,
   registerUserApi,
+  logoutApi, // <-- 1. Добавили импорт logoutApi
 } from '../utils/burger-api';
-import { setCookie } from '../utils/cookie'; // <-- 1. ИМПОРТИРУЕМ setCookie
+import { setCookie } from '../utils/cookie';
 
 import type { TUser } from '../utils/types';
 
@@ -16,7 +17,7 @@ export const loginUser = createAsyncThunk(
   'user/login',
   async (data: { email: string; password: string }) => {
     const response = await loginUserApi(data);
-    setCookie('accessToken', response.accessToken); // <-- 2. СОХРАНЯЕМ В КУКИ
+    setCookie('accessToken', response.accessToken);
     localStorage.setItem('refreshToken', response.refreshToken);
     return response.user;
   }
@@ -27,7 +28,7 @@ export const registerUser = createAsyncThunk(
   'user/register',
   async (data: { email: string; password: string; name: string }) => {
     const response = await registerUserApi(data);
-    setCookie('accessToken', response.accessToken); // <-- 3. СОХРАНЯЕМ В КУКИ
+    setCookie('accessToken', response.accessToken);
     localStorage.setItem('refreshToken', response.refreshToken);
     return response.user;
   }
@@ -47,6 +48,15 @@ export const updateUser = createAsyncThunk(
   }
 );
 
+// 5. ВЫХОД ИЗ АККАУНТА (НОВЫЙ THUNK)
+export const logoutUser = createAsyncThunk('user/logoutUser', async () => {
+  // Сначала стучимся на сервер, чтобы убить сессию
+  await logoutApi();
+  // Только после успешного ответа удаляем токены
+  setCookie('accessToken', '', { expires: new Date(0) });
+  localStorage.removeItem('refreshToken');
+});
+
 type UserState = {
   user: TUser | null;
   isAuthChecked: boolean;
@@ -65,11 +75,9 @@ export const userSlice = createSlice({
   name: 'user',
   initialState,
   reducers: {
-    logout: (state) => {
+    // Редьюсер теперь ЧИСТЫЙ! Он только меняет стейт, никаких куки и localStorage
+    clearUser: (state) => {
       state.user = null;
-      // При выходе удаляем токены
-      setCookie('accessToken', '', { expires: new Date(0) }); // <-- УДАЛЯЕМ КУКИ
-      localStorage.removeItem('refreshToken');
     },
   },
   extraReducers: (builder) => {
@@ -123,14 +131,22 @@ export const userSlice = createSlice({
       })
       .addCase(updateUser.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.user = action.payload;
+        // ЗАЩИТА: Обновляем пользователя только если он не разлогинился, пока шел запрос
+        if (state.user) {
+          state.user = action.payload;
+        }
       })
       .addCase(updateUser.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.error.message ?? 'Ошибка обновления данных';
+      })
+      // --- ВЫХОД ---
+      .addCase(logoutUser.fulfilled, (state) => {
+        // Очищаем пользователя только после того, как сервер подтвердил выход
+        state.user = null;
       });
   },
 });
 
-export const { logout } = userSlice.actions;
+export const { clearUser } = userSlice.actions;
 export const userReducer = userSlice.reducer;

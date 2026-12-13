@@ -11,16 +11,26 @@ export const Feed = (): React.JSX.Element => {
   const isLoading = useSelector((state) => state.feed.isLoading);
 
   const handleGetFeeds = (): void => {
-    // Добавили void
     void dispatch(fetchFeeds());
   };
 
   useEffect(() => {
-    // Добавили void
+    // 1. Загружаем при входе
     void dispatch(fetchFeeds());
+
+    // 2. Настраиваем автообновление каждые 15 секунд
+    const interval = setInterval((): void => {
+      void dispatch(fetchFeeds());
+    }, 15000);
+
+    // 3. Очищаем таймер при уходе со страницы
+    return (): void => {
+      clearInterval(interval);
+    };
   }, [dispatch]);
 
-  if (isLoading || !orders.length) {
+  // Если данные есть, кнопка "Обновить" просто обновляет их в фоне.
+  if (!orders.length && isLoading) {
     return <Preloader />;
   }
 

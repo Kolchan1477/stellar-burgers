@@ -1,13 +1,12 @@
-// src/components/burger-constructor/burger-constructor.tsx
 import { BurgerConstructorUI } from '@ui';
-import { useMemo } from 'react';
+import { useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { clearConstructor } from '../../services/constructorSlice';
 import { createOrder, closeOrderModal } from '../../services/orderSlice';
 import { useSelector, useDispatch } from '../../services/store';
 
-import type { TConstructorIngredient } from '@utils-types'; // <-- Импортируем тип
+import type { TConstructorIngredient } from '@utils-types';
 
 export const BurgerConstructor = (): React.JSX.Element | null => {
   const dispatch = useDispatch();
@@ -25,36 +24,39 @@ export const BurgerConstructor = (): React.JSX.Element | null => {
   const orderRequest = orderState?.orderRequest ?? false;
   const orderModalData = orderState?.orderModalData ?? null;
 
-  // 1. Указываем возвращаемый тип void
+  // 1. ОЧИЩАЕМ КОНСТРУКТОР ТОЛЬКО ПРИ УСПЕШНОМ ЗАКАЗЕ
+  useEffect(() => {
+    if (orderModalData) {
+      dispatch(clearConstructor());
+    }
+  }, [orderModalData, dispatch]);
+
   const onOrderClick = (): void => {
     if (!constructorItems.bun || orderRequest) return;
 
     if (!user) {
-      // 2. Добавляем void для navigate
       void navigate('/login');
       return;
     }
 
     const ingredientIds = [
       constructorItems.bun._id,
-      ...constructorItems.ingredients.map((item: TConstructorIngredient) => item._id), // <-- Типизируем item
+      ...constructorItems.ingredients.map((item: TConstructorIngredient) => item._id),
       constructorItems.bun._id,
     ];
 
-    // 3. Добавляем void для dispatch
     void dispatch(createOrder(ingredientIds));
   };
 
-  // 4. Указываем возвращаемый тип void
+  // 2. ПРИ ЗАКРЫТИИ ОКНА ТОЛЬКО СБРАСЫВАЕМ ДАННЫЕ МОДАЛКИ
   const closeOrderModalHandler = (): void => {
     dispatch(closeOrderModal());
-    dispatch(clearConstructor());
+    // dispatch(clearConstructor()); <-- УБРАЛИ ОТСЮДА!
   };
 
   const price = useMemo(() => {
     return (
       (constructorItems.bun ? constructorItems.bun.price * 2 : 0) +
-      // 5. Заменяем any на TConstructorIngredient
       constructorItems.ingredients.reduce(
         (s: number, v: TConstructorIngredient) => s + v.price,
         0

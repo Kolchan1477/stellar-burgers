@@ -11,7 +11,6 @@ export const IngredientsCategory = ({
   titleRef,
   ingredients,
   ref,
-  handleAdd,
 }: TIngredientsCategoryProps): React.JSX.Element => {
   // Берем конструктор из Redux (ИСПРАВЛЕНО: burgerConstructor вместо constructor)
   const burgerConstructor = useSelector((state) => state.burgerConstructor);
@@ -44,7 +43,6 @@ export const IngredientsCategory = ({
       ingredients={ingredients}
       ingredientsCounters={ingredientsCounters}
       ref={ref}
-      handleAdd={handleAdd}
     />
   );
 };

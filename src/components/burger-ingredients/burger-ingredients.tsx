@@ -2,14 +2,11 @@ import { BurgerIngredientsUI } from '@ui';
 import { useMemo, useState, useRef, useEffect } from 'react';
 import { useInView } from 'react-intersection-observer';
 
-import { addIngredient } from '../../services/constructorSlice';
-import { useSelector, useDispatch } from '../../services/store';
+import { useSelector } from '../../services/store'; // <-- Оставили только useSelector
 
 import type { TIngredient, TTabMode } from '@utils-types';
 
 export const BurgerIngredients = (): React.JSX.Element => {
-  const dispatch = useDispatch();
-
   const [currentTab, setCurrentTab] = useState<TTabMode>('bun');
   const titleBunRef = useRef<HTMLHeadingElement>(null);
   const titleMainRef = useRef<HTMLHeadingElement>(null);
@@ -38,10 +35,7 @@ export const BurgerIngredients = (): React.JSX.Element => {
     if (tab === 'sauce') titleSaucesRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  // Вот здесь добавлен : void
-  const handleAddIngredient = (ingredient: TIngredient): void => {
-    dispatch(addIngredient(ingredient));
-  };
+  // <-- УДАЛИЛИ функцию handleAddIngredient
 
   const buns = useMemo(
     () => ingredients.filter((item: TIngredient) => item.type === 'bun'),
@@ -71,7 +65,6 @@ export const BurgerIngredients = (): React.JSX.Element => {
       mainsRef={mainsRef}
       saucesRef={saucesRef}
       onTabClick={onTabClick}
-      handleAddIngredient={handleAddIngredient}
     />
   );
 };

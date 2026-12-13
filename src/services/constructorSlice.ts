@@ -1,5 +1,5 @@
 // src/services/constructorSlice.ts
-import { createSlice } from '@reduxjs/toolkit';
+import { createSlice, nanoid } from '@reduxjs/toolkit';
 
 import type { TConstructorIngredient, TIngredient } from '../utils/types';
 import type { PayloadAction } from '@reduxjs/toolkit';
@@ -18,34 +18,38 @@ export const constructorSlice = createSlice({
   name: 'constructor',
   initialState,
   reducers: {
-    addIngredient: (state, action: PayloadAction<TIngredient>) => {
-      // Генерируем уникальный id для ингредиента в корзине
-      const ingredient = { ...action.payload, id: crypto.randomUUID() };
+    // Используем синтаксис с prepare
+    addIngredient: {
+      prepare: (ingredient: TIngredient) => {
+        // Генерируем уникальный id ДО того, как попадем в редьюсер
+        const id = nanoid();
+        return { payload: { ...ingredient, id } };
+      },
+      reducer: (state, action: PayloadAction<TConstructorIngredient>) => {
+        // Редьюсер теперь чистый, он просто берет готовый payload
+        const ingredient = action.payload;
 
-      if (ingredient.type === 'bun') {
-        state.bun = ingredient;
-      } else {
-        state.ingredients.push(ingredient);
-      }
+        if (ingredient.type === 'bun') {
+          state.bun = ingredient;
+        } else {
+          state.ingredients.push(ingredient);
+        }
+      },
     },
     removeIngredient: (state, action: PayloadAction<string>) => {
       state.ingredients = state.ingredients.filter((item) => item.id !== action.payload);
     },
-    // НОВЫЙ ЭКШЕН: Переместить ингредиент вверх
     moveUp: (state, action: PayloadAction<number>) => {
       const index = action.payload;
       if (index > 0) {
-        // Меняем местами текущий элемент и тот, что над ним
         const temp = state.ingredients[index];
         state.ingredients[index] = state.ingredients[index - 1];
         state.ingredients[index - 1] = temp;
       }
     },
-    // НОВЫЙ ЭКШЕН: Переместить ингредиент вниз
     moveDown: (state, action: PayloadAction<number>) => {
       const index = action.payload;
       if (index < state.ingredients.length - 1) {
-        // Меняем местами текущий элемент и тот, что под ним
         const temp = state.ingredients[index];
         state.ingredients[index] = state.ingredients[index + 1];
         state.ingredients[index + 1] = temp;
@@ -58,7 +62,6 @@ export const constructorSlice = createSlice({
   },
 });
 
-// Не забываем экспортировать новые экшены!
 export const { addIngredient, removeIngredient, moveUp, moveDown, clearConstructor } =
   constructorSlice.actions;
 export const constructorReducer = constructorSlice.reducer;

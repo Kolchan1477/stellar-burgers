@@ -2,19 +2,29 @@ import { ProfileMenuUI } from '@ui';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useDispatch } from '../../services/store';
-import { logout } from '../../services/userSlice';
+import { logoutUser } from '../../services/userSlice';
 
 export const ProfileMenu = (): React.JSX.Element => {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
-  const handleLogout = (): void => {
-    // 1. Очищаем данные пользователя и токены
-    dispatch(logout());
-    // 2. Перенаправляем на страницу авторизации
-    void navigate('/login'); // <-- Добавили void
+  //  Делаем функцию асинхронной
+  const handleLogout = async (): Promise<void> => {
+    try {
+      //  Ждем завершения запроса к серверу
+      await dispatch(logoutUser()).unwrap();
+      //  Только после успеха перекидываем на логин
+      void navigate('/login');
+    } catch (err) {
+      console.error('Ошибка выхода:', err);
+    }
   };
 
-  return <ProfileMenuUI handleLogout={handleLogout} pathname={pathname} />;
+  //  Создаем синхронную обертку для UI
+  const onLogoutClick = (): void => {
+    void handleLogout();
+  };
+
+  return <ProfileMenuUI handleLogout={onLogoutClick} pathname={pathname} />;
 };

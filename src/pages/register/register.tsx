@@ -1,9 +1,11 @@
 import { RegisterUI } from '@ui-pages';
 import { type SyntheticEvent, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 import { useDispatch } from '../../services/store';
 import { registerUser } from '../../services/userSlice';
+
+import type { Location } from 'react-router-dom';
 
 export const Register = (): React.JSX.Element => {
   const [userName, setUserName] = useState('');
@@ -13,15 +15,18 @@ export const Register = (): React.JSX.Element => {
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
 
-  // Оставляем функцию асинхронной внутри
+  //  Достаем путь, откуда пришел пользователь (или '/' по умолчанию)
+  const from = (location.state as { from?: Location })?.from?.pathname ?? '/';
+
   const handleSubmit = async (e: SyntheticEvent): Promise<void> => {
     e.preventDefault();
 
     try {
       await dispatch(registerUser({ name: userName, email, password })).unwrap();
-      // Линтер требует использовать void, если мы не ждем выполнения navigate
-      void navigate('/', { replace: true });
+      // Возвращаем на from вместо жесткого '/'
+      void navigate(from, { replace: true });
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : 'Ошибка регистрации. Попробуйте снова.';
@@ -29,9 +34,8 @@ export const Register = (): React.JSX.Element => {
     }
   };
 
-  // Создаем синхронную обертку для передачи в UI
   const onSubmit = (e: SyntheticEvent): void => {
-    void handleSubmit(e); // Явно указываем, что запускаем промис и не ждем его
+    void handleSubmit(e);
   };
 
   return (
@@ -43,7 +47,7 @@ export const Register = (): React.JSX.Element => {
       setEmail={setEmail}
       setPassword={setPassword}
       setUserName={setUserName}
-      handleSubmit={onSubmit} // <-- Передаем синхронную обертку
+      handleSubmit={onSubmit}
     />
   );
 };

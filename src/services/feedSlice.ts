@@ -2,6 +2,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 
 import { getFeedsApi, getOrdersApi } from '../utils/burger-api';
+import { logoutUser } from './userSlice'; // <-- 1. ИМПОРТИРУЕМ ЭКШЕН ВЫХОДА
 
 import type { TOrder } from '../utils/types';
 
@@ -20,7 +21,7 @@ export const fetchProfileOrders = createAsyncThunk(
 
 type FeedState = {
   orders: TOrder[];
-  profileOrders: TOrder[]; // <-- ДОБАВИЛИ ОТДЕЛЬНОЕ ПОЛЕ ДЛЯ ИСТОРИИ
+  profileOrders: TOrder[];
   total: number;
   totalToday: number;
   isLoading: boolean;
@@ -29,7 +30,7 @@ type FeedState = {
 
 const initialState: FeedState = {
   orders: [],
-  profileOrders: [], // <-- Инициализировали
+  profileOrders: [],
   total: 0,
   totalToday: 0,
   isLoading: false,
@@ -49,7 +50,6 @@ export const feedSlice = createSlice({
       })
       .addCase(fetchFeeds.fulfilled, (state, action) => {
         state.isLoading = false;
-        // В зависимости от API, данные могут быть в action.payload.orders
         state.orders = action.payload.orders ?? action.payload;
         state.total = action.payload.total;
         state.totalToday = action.payload.totalToday;
@@ -66,12 +66,17 @@ export const feedSlice = createSlice({
       })
       .addCase(fetchProfileOrders.fulfilled, (state, action) => {
         state.isLoading = false;
-        // Берем массив из payload.orders, если это объект
         state.profileOrders = action.payload;
       })
       .addCase(fetchProfileOrders.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.error.message ?? 'Ошибка';
+      })
+
+      // --- ОЧИСТКА ПРИ ВЫХОДЕ ИЗ АККАУНТА ---
+      // Слушаем экшен logoutUser из userSlice
+      .addCase(logoutUser.fulfilled, (state) => {
+        state.profileOrders = []; // <-- ОЧИЩАЕМ ИСТОРИЮ ЗАКАЗОВ
       });
   },
 });

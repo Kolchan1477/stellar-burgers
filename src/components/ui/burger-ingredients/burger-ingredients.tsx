@@ -18,13 +18,12 @@ export const BurgerIngredientsUI = memo(function BurgerIngredientsUI({
   mainsRef,
   saucesRef,
   onTabClick,
-  handleAddIngredient,
+  // handleAddIngredient, <-- УДАЛИЛИ ОТСЮДА
 }: BurgerIngredientsUIProps): React.JSX.Element {
   return (
     <section className={styles.burger_ingredients}>
       <nav>
         <ul className={styles.menu}>
-          {/* ВОЗВРАЩАЕМ ТАБЫ */}
           <Tab value="bun" active={currentTab === 'bun'} onClick={onTabClick}>
             Булки
           </Tab>
@@ -42,21 +41,18 @@ export const BurgerIngredientsUI = memo(function BurgerIngredientsUI({
           titleRef={titleBunRef}
           ingredients={buns}
           ref={bunsRef}
-          handleAdd={handleAddIngredient}
         />
         <IngredientsCategory
           title="Начинки"
           titleRef={titleMainRef}
           ingredients={mains}
           ref={mainsRef}
-          handleAdd={handleAddIngredient}
         />
         <IngredientsCategory
           title="Соусы"
           titleRef={titleSaucesRef}
           ingredients={sauces}
           ref={saucesRef}
-          handleAdd={handleAddIngredient}
         />
       </div>
     </section>

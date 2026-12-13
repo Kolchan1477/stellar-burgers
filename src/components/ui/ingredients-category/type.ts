@@ -5,6 +5,5 @@ export type TIngredientsCategoryUIProps = {
   titleRef: React.RefObject<HTMLHeadingElement | null>;
   ingredients: TIngredient[];
   ingredientsCounters: Record<string, number>;
-  handleAdd: (ingredient: TIngredient) => void;
   ref?: React.Ref<HTMLUListElement>;
 };
