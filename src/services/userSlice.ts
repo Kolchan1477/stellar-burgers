@@ -6,27 +6,25 @@ import {
   loginUserApi,
   updateUserApi,
   registerUserApi,
-  logoutApi, // <-- 1. Добавили импорт logoutApi
+  logoutApi,
 } from '../utils/burger-api';
 import { setCookie } from '../utils/cookie';
 
+import type { TLoginData, TRegisterData } from '../utils/burger-api';
 import type { TUser } from '../utils/types';
 
 // 1. Запрос на авторизацию (логин)
-export const loginUser = createAsyncThunk(
-  'user/login',
-  async (data: { email: string; password: string }) => {
-    const response = await loginUserApi(data);
-    setCookie('accessToken', response.accessToken);
-    localStorage.setItem('refreshToken', response.refreshToken);
-    return response.user;
-  }
-);
+export const loginUser = createAsyncThunk('user/login', async (data: TLoginData) => {
+  const response = await loginUserApi(data);
+  setCookie('accessToken', response.accessToken);
+  localStorage.setItem('refreshToken', response.refreshToken);
+  return response.user;
+});
 
 // 2. Запрос на РЕГИСТРАЦИЮ
 export const registerUser = createAsyncThunk(
   'user/register',
-  async (data: { email: string; password: string; name: string }) => {
+  async (data: TRegisterData) => {
     const response = await registerUserApi(data);
     setCookie('accessToken', response.accessToken);
     localStorage.setItem('refreshToken', response.refreshToken);
@@ -42,17 +40,15 @@ export const getUser = createAsyncThunk('user/getUser', async () => {
 // 4. ОБНОВЛЕНИЕ ДАННЫХ ПОЛЬЗОВАТЕЛЯ
 export const updateUser = createAsyncThunk(
   'user/updateUser',
-  async (data: { name?: string; email?: string; password?: string }) => {
+  async (data: Partial<TRegisterData>) => {
     const response = await updateUserApi(data);
     return response.user;
   }
 );
 
-// 5. ВЫХОД ИЗ АККАУНТА (НОВЫЙ THUNK)
+// 5. ВЫХОД ИЗ АККАУНТА
 export const logoutUser = createAsyncThunk('user/logoutUser', async () => {
-  // Сначала стучимся на сервер, чтобы убить сессию
   await logoutApi();
-  // Только после успешного ответа удаляем токены
   setCookie('accessToken', '', { expires: new Date(0) });
   localStorage.removeItem('refreshToken');
 });
@@ -62,6 +58,7 @@ type UserState = {
   isAuthChecked: boolean;
   isLoading: boolean;
   error: string | null;
+  updateRequestId: string | null;
 };
 
 const initialState: UserState = {
@@ -69,13 +66,13 @@ const initialState: UserState = {
   isAuthChecked: false,
   isLoading: false,
   error: null,
+  updateRequestId: null,
 };
 
 export const userSlice = createSlice({
   name: 'user',
   initialState,
   reducers: {
-    // Редьюсер теперь ЧИСТЫЙ! Он только меняет стейт, никаких куки и localStorage
     clearUser: (state) => {
       state.user = null;
     },
@@ -124,26 +121,29 @@ export const userSlice = createSlice({
         state.user = null;
         state.isAuthChecked = true;
       })
-      // --- ОБНОВЛЕНИЕ ПОЛЬЗОВАТЕЛЯ ---
-      .addCase(updateUser.pending, (state) => {
+      // --- ОБНОВЛЕНИЕ ПОЛЬЗОВАТЕЛЯ (С ЗАЩИТОЙ) ---
+      .addCase(updateUser.pending, (state, action) => {
+        state.updateRequestId = action.meta.requestId;
         state.isLoading = true;
         state.error = null;
       })
       .addCase(updateUser.fulfilled, (state, action) => {
+        if (state.updateRequestId !== action.meta.requestId) return;
+        state.updateRequestId = null;
         state.isLoading = false;
-        // ЗАЩИТА: Обновляем пользователя только если он не разлогинился, пока шел запрос
-        if (state.user) {
-          state.user = action.payload;
-        }
+        state.user = action.payload;
       })
       .addCase(updateUser.rejected, (state, action) => {
+        if (state.updateRequestId !== action.meta.requestId) return;
+        state.updateRequestId = null;
         state.isLoading = false;
         state.error = action.error.message ?? 'Ошибка обновления данных';
       })
       // --- ВЫХОД ---
       .addCase(logoutUser.fulfilled, (state) => {
-        // Очищаем пользователя только после того, как сервер подтвердил выход
+        state.updateRequestId = null;
         state.user = null;
+        state.isLoading = false;
       });
   },
 });

@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 
 import { fetchFeeds } from '../../services/feedSlice';
 import { useSelector, useDispatch } from '../../services/store';
+import { ORDERS_REFRESH_INTERVAL_MS } from '../../utils/constants';
 
 export const Feed = (): React.JSX.Element => {
   const dispatch = useDispatch();
@@ -21,7 +22,7 @@ export const Feed = (): React.JSX.Element => {
     // 2. Настраиваем автообновление каждые 15 секунд
     const interval = setInterval((): void => {
       void dispatch(fetchFeeds());
-    }, 15000);
+    }, ORDERS_REFRESH_INTERVAL_MS);
 
     // 3. Очищаем таймер при уходе со страницы
     return (): void => {

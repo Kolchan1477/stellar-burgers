@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 
 import { fetchProfileOrders } from '../../services/feedSlice';
 import { useSelector, useDispatch } from '../../services/store';
+import { ORDERS_REFRESH_INTERVAL_MS } from '../../utils/constants';
 
 export const ProfileOrders = (): React.JSX.Element => {
   const dispatch = useDispatch();
@@ -17,7 +18,7 @@ export const ProfileOrders = (): React.JSX.Element => {
     // Добавили : void для функции-коллбэка
     const interval = setInterval((): void => {
       void dispatch(fetchProfileOrders());
-    }, 15000);
+    }, ORDERS_REFRESH_INTERVAL_MS);
 
     // 3. Очищаем таймер при размонтировании
     // Добавили : void для функции очистки

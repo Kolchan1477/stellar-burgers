@@ -1,15 +1,16 @@
 // src/services/constructorSlice.ts
 import { createSlice, nanoid } from '@reduxjs/toolkit';
 
-import type { TConstructorIngredient, TIngredient } from '../utils/types';
+import { createOrder } from './orderSlice';
+
 import type { PayloadAction } from '@reduxjs/toolkit';
+import type {
+  TConstructorIngredient,
+  TIngredient,
+  TConstructorState,
+} from '@utils-types';
 
-type ConstructorState = {
-  bun: TConstructorIngredient | null;
-  ingredients: TConstructorIngredient[];
-};
-
-const initialState: ConstructorState = {
+const initialState: TConstructorState = {
   bun: null,
   ingredients: [],
 };
@@ -18,17 +19,13 @@ export const constructorSlice = createSlice({
   name: 'constructor',
   initialState,
   reducers: {
-    // Используем синтаксис с prepare
     addIngredient: {
       prepare: (ingredient: TIngredient) => {
-        // Генерируем уникальный id ДО того, как попадем в редьюсер
         const id = nanoid();
         return { payload: { ...ingredient, id } };
       },
       reducer: (state, action: PayloadAction<TConstructorIngredient>) => {
-        // Редьюсер теперь чистый, он просто берет готовый payload
         const ingredient = action.payload;
-
         if (ingredient.type === 'bun') {
           state.bun = ingredient;
         } else {
@@ -59,6 +56,14 @@ export const constructorSlice = createSlice({
       state.bun = null;
       state.ingredients = [];
     },
+  },
+  // ДОБАВЛЯЕМ EXTRA_REDUCERS
+  extraReducers: (builder) => {
+    builder.addCase(createOrder.fulfilled, (state) => {
+      // Очищаем конструктор сразу после успешного заказа
+      state.bun = null;
+      state.ingredients = [];
+    });
   },
 });
 
