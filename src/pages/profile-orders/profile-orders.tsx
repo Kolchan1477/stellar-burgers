@@ -7,23 +7,24 @@ import { ORDERS_REFRESH_INTERVAL_MS } from '../../utils/constants';
 
 export const ProfileOrders = (): React.JSX.Element => {
   const dispatch = useDispatch();
-
   const orders = useSelector((state) => state.feed.profileOrders);
 
   useEffect(() => {
-    // 1. Загружаем историю при монтировании компонента
-    void dispatch(fetchProfileOrders());
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
-    // 2. Настраиваем автообновление каждые 15 секунд
-    // Добавили : void для функции-коллбэка
-    const interval = setInterval((): void => {
-      void dispatch(fetchProfileOrders());
-    }, ORDERS_REFRESH_INTERVAL_MS);
+    const refresh = async (): Promise<void> => {
+      await dispatch(fetchProfileOrders());
+      if (!stopped) {
+        timer = setTimeout(() => void refresh(), ORDERS_REFRESH_INTERVAL_MS);
+      }
+    };
 
-    // 3. Очищаем таймер при размонтировании
-    // Добавили : void для функции очистки
+    void refresh();
+
     return (): void => {
-      clearInterval(interval);
+      stopped = true;
+      clearTimeout(timer);
     };
   }, [dispatch]);
 

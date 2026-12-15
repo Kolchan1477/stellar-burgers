@@ -11,7 +11,6 @@ export const BurgerConstructor = (): React.JSX.Element | null => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  // 1. Берем bun и ingredients напрямую из стора
   const bun = useSelector((state) => state.burgerConstructor.bun);
   const ingredients = useSelector((state) => state.burgerConstructor.ingredients);
   const orderState = useSelector((state) => state.order);
@@ -25,15 +24,15 @@ export const BurgerConstructor = (): React.JSX.Element | null => {
   const orderRequest = orderState?.orderRequest ?? false;
   const orderModalData = orderState?.orderModalData ?? null;
 
-  //  Очистка в constructorSlice
-
   const onOrderClick = (): void => {
-    if (!bun || orderRequest) return;
-
+    // 1. СНАЧАЛА проверяем авторизацию
     if (!user) {
       void navigate('/login');
       return;
     }
+
+    // 2. Затем проверяем наличие булки и текущей загрузки
+    if (!bun || orderRequest) return;
 
     const ingredientIds = [
       bun._id,

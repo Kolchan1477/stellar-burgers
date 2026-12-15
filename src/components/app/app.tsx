@@ -16,7 +16,7 @@ import { Routes, Route, useLocation, useNavigate, Navigate } from 'react-router-
 
 import { fetchIngredients } from '../../services/ingredientsSlice';
 import { useDispatch, useSelector } from '../../services/store';
-import { getUser } from '../../services/userSlice';
+import { getUser, markAuthChecked } from '../../services/userSlice';
 import { getCookie } from '../../utils/cookie';
 
 import type React from 'react';
@@ -68,7 +68,7 @@ const App = (): React.JSX.Element => {
     if (token) {
       void dispatch(getUser());
     } else {
-      dispatch({ type: 'user/getUser/rejected' });
+      dispatch(markAuthChecked());
     }
   }, [dispatch]);
 

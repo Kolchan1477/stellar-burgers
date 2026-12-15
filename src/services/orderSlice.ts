@@ -2,26 +2,34 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 
 import { orderBurgerApi, getOrderByNumberApi } from '../utils/burger-api';
+import { clearConstructor } from './constructorSlice';
 import { logoutUser } from './userSlice';
 
 import type { TOrder } from '../utils/types';
+import type { RootState } from './store'; // Убедитесь, что RootState экспортируется из store
 
 // Создание заказа
 export const createOrder = createAsyncThunk(
   'order/createOrder',
-  async (ingredients: string[]) => {
+  async (ingredients: string[], { dispatch, getState, requestId }) => {
     const response = await orderBurgerApi(ingredients);
+
+    // Проверяем, что этот запрос все еще актуален в текущей сессии
+    const state = getState() as RootState;
+    if (state.order.orderRequestId === requestId) {
+      dispatch(clearConstructor());
+    }
+
     return response.order;
   }
 );
 
-// НОВЫЙ THUNK: Загрузка заказа по номеру (для прямого перехода)
+// Загрузка заказа по номеру (для прямого перехода)
 export const loadOrder = createAsyncThunk('order/loadOrder', async (number: number) => {
   const response = await getOrderByNumberApi(number);
   if (!response.success) {
     throw new Error('Не удалось получить заказ');
   }
-  // Возвращаем заказ, совпадающий с номером, или null
   return response.orders.find((order) => order.number === number) ?? null;
 });
 

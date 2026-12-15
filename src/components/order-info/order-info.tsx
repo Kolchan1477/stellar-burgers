@@ -12,44 +12,45 @@ export const OrderInfo = (): React.JSX.Element => {
   const location = useLocation();
   const dispatch = useDispatch();
 
-  const {
-    orders,
-    profileOrders,
-    isLoading: isFeedLoading,
-  } = useSelector((state) => state.feed);
+  const { orders, profileOrders, isFeedLoading } = useSelector((state) => state.feed);
   const { ingredients, isLoading: isIngredientsLoading } = useSelector(
     (state) => state.ingredients
   );
 
   const [fetchedOrder, setFetchedOrder] = useState<TOrder | null>(null);
   const [isFetching, setIsFetching] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
   // Приоритет: если мы на /profile/orders, ищем в profileOrders
   const isProfile = location.pathname.includes('/profile/orders');
   const currentOrders = isProfile ? profileOrders : orders;
 
-  // 1. Ищем заказ в Redux
   const orderFromStore = currentOrders.find((order) => order.number === Number(number));
 
-  // 2. Если заказа нет в Redux — запрашиваем через Thunk
   useEffect(() => {
     if (orderFromStore || !number) {
       setIsFetching(false);
+      setFetchError(null);
       return;
     }
 
     let active = true;
     setFetchedOrder(null);
+    setFetchError(null);
     setIsFetching(true);
 
-    // Используем .unwrap() для получения чистого payload
     void dispatch(loadOrder(Number(number)))
       .unwrap()
       .then((order) => {
         if (active) setFetchedOrder(order ?? null);
       })
-      .catch(() => {
-        if (active) setFetchedOrder(null);
+      .catch((err: unknown) => {
+        if (active) {
+          setFetchedOrder(null);
+          setFetchError(
+            err instanceof Error ? err.message : 'Не удалось загрузить заказ'
+          );
+        }
       })
       .finally(() => {
         if (active) setIsFetching(false);
@@ -60,7 +61,6 @@ export const OrderInfo = (): React.JSX.Element => {
     };
   }, [dispatch, number, orderFromStore]);
 
-  // Итоговые данные: из Redux или с сервера, но только если номер совпадает с URL
   const orderData =
     orderFromStore ?? (fetchedOrder?.number === Number(number) ? fetchedOrder : null);
 
@@ -93,9 +93,17 @@ export const OrderInfo = (): React.JSX.Element => {
     return { ...orderData, ingredientsInfo, date, total };
   }, [orderData, ingredients]);
 
-  // Прелоадер только если данных нет и идёт загрузка
   if (!orderInfo && (isIngredientsLoading || isFeedLoading || isFetching)) {
     return <Preloader />;
+  }
+
+  // Показываем сообщение об ошибке, если запрос упал
+  if (fetchError) {
+    return (
+      <div className="text text_type_main-medium mt-10">
+        Не удалось загрузить заказ: {fetchError}
+      </div>
+    );
   }
 
   if (!orderInfo) {

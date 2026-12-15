@@ -13,7 +13,7 @@ import { setCookie } from '../utils/cookie';
 import type { TLoginData, TRegisterData } from '../utils/burger-api';
 import type { TUser } from '../utils/types';
 
-// 1. Запрос на авторизацию (логин)
+// 1. Логин
 export const loginUser = createAsyncThunk('user/login', async (data: TLoginData) => {
   const response = await loginUserApi(data);
   setCookie('accessToken', response.accessToken);
@@ -21,7 +21,7 @@ export const loginUser = createAsyncThunk('user/login', async (data: TLoginData)
   return response.user;
 });
 
-// 2. Запрос на РЕГИСТРАЦИЮ
+// 2. Регистрация
 export const registerUser = createAsyncThunk(
   'user/register',
   async (data: TRegisterData) => {
@@ -32,12 +32,12 @@ export const registerUser = createAsyncThunk(
   }
 );
 
-// 3. Запрос данных пользователя
+// 3. Получение пользователя
 export const getUser = createAsyncThunk('user/getUser', async () => {
   return await getUserApi();
 });
 
-// 4. ОБНОВЛЕНИЕ ДАННЫХ ПОЛЬЗОВАТЕЛЯ
+// 4. Обновление пользователя
 export const updateUser = createAsyncThunk(
   'user/updateUser',
   async (data: Partial<TRegisterData>) => {
@@ -46,7 +46,7 @@ export const updateUser = createAsyncThunk(
   }
 );
 
-// 5. ВЫХОД ИЗ АККАУНТА
+// 5. Выход
 export const logoutUser = createAsyncThunk('user/logoutUser', async () => {
   await logoutApi();
   setCookie('accessToken', '', { expires: new Date(0) });
@@ -59,6 +59,7 @@ type UserState = {
   isLoading: boolean;
   error: string | null;
   updateRequestId: string | null;
+  authRequestId: string | null; // <-- ДОБАВИЛИ ДЛЯ ЗАЩИТЫ getUser
 };
 
 const initialState: UserState = {
@@ -67,6 +68,7 @@ const initialState: UserState = {
   isLoading: false,
   error: null,
   updateRequestId: null,
+  authRequestId: null,
 };
 
 export const userSlice = createSlice({
@@ -75,6 +77,10 @@ export const userSlice = createSlice({
   reducers: {
     clearUser: (state) => {
       state.user = null;
+    },
+    markAuthChecked: (state) => {
+      state.isAuthChecked = true;
+      state.isLoading = false;
     },
   },
   extraReducers: (builder) => {
@@ -85,6 +91,7 @@ export const userSlice = createSlice({
         state.error = null;
       })
       .addCase(loginUser.fulfilled, (state, action) => {
+        state.authRequestId = null;
         state.isLoading = false;
         state.user = action.payload;
         state.isAuthChecked = true;
@@ -93,12 +100,14 @@ export const userSlice = createSlice({
         state.isLoading = false;
         state.error = action.error.message ?? 'Ошибка авторизации';
       })
+
       // --- РЕГИСТРАЦИЯ ---
       .addCase(registerUser.pending, (state) => {
         state.isLoading = true;
         state.error = null;
       })
       .addCase(registerUser.fulfilled, (state, action) => {
+        state.authRequestId = null;
         state.isLoading = false;
         state.user = action.payload;
         state.isAuthChecked = true;
@@ -107,20 +116,27 @@ export const userSlice = createSlice({
         state.isLoading = false;
         state.error = action.error.message ?? 'Ошибка регистрации';
       })
-      // --- ПОЛУЧЕНИЕ ПОЛЬЗОВАТЕЛЯ ---
-      .addCase(getUser.pending, (state) => {
+
+      // --- ПОЛУЧЕНИЕ ПОЛЬЗОВАТЕЛЯ (С ЗАЩИТОЙ) ---
+      .addCase(getUser.pending, (state, action) => {
+        state.authRequestId = action.meta.requestId;
         state.isLoading = true;
       })
       .addCase(getUser.fulfilled, (state, action) => {
+        if (state.authRequestId !== action.meta.requestId) return;
+        state.authRequestId = null;
         state.isLoading = false;
         state.user = action.payload.user;
         state.isAuthChecked = true;
       })
-      .addCase(getUser.rejected, (state) => {
+      .addCase(getUser.rejected, (state, action) => {
+        if (state.authRequestId !== action.meta.requestId) return;
+        state.authRequestId = null;
         state.isLoading = false;
         state.user = null;
         state.isAuthChecked = true;
       })
+
       // --- ОБНОВЛЕНИЕ ПОЛЬЗОВАТЕЛЯ (С ЗАЩИТОЙ) ---
       .addCase(updateUser.pending, (state, action) => {
         state.updateRequestId = action.meta.requestId;
@@ -139,8 +155,10 @@ export const userSlice = createSlice({
         state.isLoading = false;
         state.error = action.error.message ?? 'Ошибка обновления данных';
       })
+
       // --- ВЫХОД ---
       .addCase(logoutUser.fulfilled, (state) => {
+        state.authRequestId = null; // <-- СБРАСЫВАЕМ
         state.updateRequestId = null;
         state.user = null;
         state.isLoading = false;
@@ -148,5 +166,5 @@ export const userSlice = createSlice({
   },
 });
 
-export const { clearUser } = userSlice.actions;
+export const { clearUser, markAuthChecked } = userSlice.actions;
 export const userReducer = userSlice.reducer;

@@ -4,6 +4,8 @@ import { type SyntheticEvent, useEffect, useState } from 'react';
 import { useSelector, useDispatch } from '../../services/store';
 import { updateUser } from '../../services/userSlice';
 
+import type { TRegisterData } from '../../utils/burger-api';
+
 export const Profile = (): React.JSX.Element => {
   const dispatch = useDispatch();
   const user = useSelector((state) => state.user.user);
@@ -31,7 +33,7 @@ export const Profile = (): React.JSX.Element => {
   const handleSubmit = async (e: SyntheticEvent): Promise<void> => {
     e.preventDefault();
 
-    const dataToUpdate: { name?: string; email?: string; password?: string } = {};
+    const dataToUpdate: Partial<TRegisterData> = {};
 
     if (formValue.name !== user?.name) dataToUpdate.name = formValue.name;
     if (formValue.email !== user?.email) dataToUpdate.email = formValue.email;

@@ -22,10 +22,12 @@ type FeedState = {
   profileOrders: TOrder[];
   total: number;
   totalToday: number;
-  isLoading: boolean;
-  error: string | null;
-  feedRequestId: string | null; // <-- 1. ДОБАВИЛИ ДЛЯ ЛЕНТЫ
-  historyRequestId: string | null; // <-- 2. ДОБАВИЛИ ДЛЯ ИСТОРИИ
+  isFeedLoading: boolean;
+  isHistoryLoading: boolean;
+  feedError: string | null;
+  historyError: string | null;
+  feedRequestId: string | null;
+  historyRequestId: string | null;
 };
 
 const initialState: FeedState = {
@@ -33,8 +35,10 @@ const initialState: FeedState = {
   profileOrders: [],
   total: 0,
   totalToday: 0,
-  isLoading: false,
-  error: null,
+  isFeedLoading: false,
+  isHistoryLoading: false,
+  feedError: null,
+  historyError: null,
   feedRequestId: null,
   historyRequestId: null,
 };
@@ -45,16 +49,16 @@ export const feedSlice = createSlice({
   reducers: {},
   extraReducers: (builder) => {
     builder
-      // --- ЛЕНТА ЗАКАЗОВ (С ЗАЩИТОЙ) ---
+      // --- ЛЕНТА ЗАКАЗОВ ---
       .addCase(fetchFeeds.pending, (state, action) => {
         state.feedRequestId = action.meta.requestId;
-        state.isLoading = true;
-        state.error = null;
+        state.isFeedLoading = true;
+        state.feedError = null;
       })
       .addCase(fetchFeeds.fulfilled, (state, action) => {
         if (state.feedRequestId !== action.meta.requestId) return;
         state.feedRequestId = null;
-        state.isLoading = false;
+        state.isFeedLoading = false;
         state.orders = action.payload.orders ?? action.payload;
         state.total = action.payload.total;
         state.totalToday = action.payload.totalToday;
@@ -62,34 +66,35 @@ export const feedSlice = createSlice({
       .addCase(fetchFeeds.rejected, (state, action) => {
         if (state.feedRequestId !== action.meta.requestId) return;
         state.feedRequestId = null;
-        state.isLoading = false;
-        state.error = action.error.message ?? 'Ошибка';
+        state.isFeedLoading = false;
+        state.feedError = action.error.message ?? 'Ошибка';
       })
 
-      // --- ИСТОРИЯ ЗАКАЗОВ (С ЗАЩИТОЙ) ---
+      // --- ИСТОРИЯ ЗАКАЗОВ ---
       .addCase(fetchProfileOrders.pending, (state, action) => {
         state.historyRequestId = action.meta.requestId;
-        state.isLoading = true;
-        state.error = null;
+        state.isHistoryLoading = true;
+        state.historyError = null;
       })
       .addCase(fetchProfileOrders.fulfilled, (state, action) => {
         if (state.historyRequestId !== action.meta.requestId) return;
         state.historyRequestId = null;
-        state.isLoading = false;
+        state.isHistoryLoading = false;
         state.profileOrders = action.payload;
       })
       .addCase(fetchProfileOrders.rejected, (state, action) => {
         if (state.historyRequestId !== action.meta.requestId) return;
         state.historyRequestId = null;
-        state.isLoading = false;
-        state.error = action.error.message ?? 'Ошибка';
+        state.isHistoryLoading = false;
+        state.historyError = action.error.message ?? 'Ошибка';
       })
 
       // --- ОЧИСТКА ПРИ ВЫХОДЕ ---
       .addCase(logoutUser.fulfilled, (state) => {
-        state.historyRequestId = null; // <-- 3. СБРАСЫВАЕМ ID ПРИ ВЫХОДЕ
+        state.historyRequestId = null;
         state.profileOrders = [];
-        state.isLoading = false;
+        state.isHistoryLoading = false;
+        state.historyError = null;
       });
   },
 });

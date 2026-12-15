@@ -1,8 +1,6 @@
 // src/services/constructorSlice.ts
 import { createSlice, nanoid } from '@reduxjs/toolkit';
 
-import { createOrder } from './orderSlice';
-
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type {
   TConstructorIngredient,
@@ -56,14 +54,6 @@ export const constructorSlice = createSlice({
       state.bun = null;
       state.ingredients = [];
     },
-  },
-  // ДОБАВЛЯЕМ EXTRA_REDUCERS
-  extraReducers: (builder) => {
-    builder.addCase(createOrder.fulfilled, (state) => {
-      // Очищаем конструктор сразу после успешного заказа
-      state.bun = null;
-      state.ingredients = [];
-    });
   },
 });
 
