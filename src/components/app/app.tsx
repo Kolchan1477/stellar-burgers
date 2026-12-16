@@ -57,9 +57,6 @@ const ProtectedRoute = ({
 const App = (): React.JSX.Element => {
   const dispatch = useDispatch();
 
-  const isLoading = useSelector((state) => state.ingredients.isLoading);
-  const error = useSelector((state) => state.ingredients.error);
-
   useEffect(() => {
     void dispatch(fetchIngredients());
 
@@ -75,7 +72,7 @@ const App = (): React.JSX.Element => {
   return (
     <div className={styles.app}>
       <AppHeader />
-      <AppContent isLoading={isLoading} error={error} />
+      <RouteComponent />
     </div>
   );
 };
@@ -85,9 +82,15 @@ export default App;
 type TAppContentProps = {
   isLoading: boolean;
   error: string | null;
+  children: React.ReactNode;
 };
 
-const AppContent = ({ isLoading, error }: TAppContentProps): React.JSX.Element => {
+// AppContent теперь принимает children и используется только для зависимых маршрутов
+const AppContent = ({
+  isLoading,
+  error,
+  children,
+}: TAppContentProps): React.JSX.Element => {
   if (isLoading) {
     return <Preloader />;
   }
@@ -96,7 +99,7 @@ const AppContent = ({ isLoading, error }: TAppContentProps): React.JSX.Element =
     return <p className="text text_type_main-medium mt-10">Ошибка: {error}</p>;
   }
 
-  return <RouteComponent />;
+  return <>{children}</>;
 };
 
 const RouteComponent = (): React.JSX.Element => {
@@ -104,6 +107,9 @@ const RouteComponent = (): React.JSX.Element => {
   const navigate = useNavigate();
 
   const background = (location.state as { background?: Location })?.background;
+
+  const isLoading = useSelector((state) => state.ingredients.isLoading);
+  const error = useSelector((state) => state.ingredients.error);
 
   const handleCloseModal = (): void => {
     void navigate(-1);
@@ -113,9 +119,20 @@ const RouteComponent = (): React.JSX.Element => {
     <>
       {/* ОСНОВНОЙ БЛОК МАРШРУТОВ */}
       <Routes location={background ?? location}>
-        <Route path="/" element={<ConstructorPage />} />
+        {/* Конструктор — зависит от ингредиентов */}
+        <Route
+          path="/"
+          element={
+            <AppContent isLoading={isLoading} error={error}>
+              <ConstructorPage />
+            </AppContent>
+          }
+        />
+
+        {/* Лента — не зависит от ингредиентов */}
         <Route path="/feed" element={<Feed />} />
 
+        {/* Авторизация — не зависит от ингредиентов */}
         <Route
           path="/login"
           element={
@@ -149,6 +166,7 @@ const RouteComponent = (): React.JSX.Element => {
           }
         />
 
+        {/* Профиль — не зависит от ингредиентов */}
         <Route
           path="/profile"
           element={
@@ -166,7 +184,17 @@ const RouteComponent = (): React.JSX.Element => {
           }
         />
 
-        <Route path="/ingredients/:id" element={<IngredientDetails />} />
+        {/* Детали ингредиента — зависят от ингредиентов */}
+        <Route
+          path="/ingredients/:id"
+          element={
+            <AppContent isLoading={isLoading} error={error}>
+              <IngredientDetails />
+            </AppContent>
+          }
+        />
+
+        {/* Детали заказа — OrderInfo сам проверяет загрузку ингредиентов */}
         <Route path="/feed/:number" element={<OrderInfo />} />
         <Route
           path="/profile/orders/:number"

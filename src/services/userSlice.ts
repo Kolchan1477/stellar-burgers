@@ -13,15 +13,26 @@ import { setCookie } from '../utils/cookie';
 import type { TLoginData, TRegisterData } from '../utils/burger-api';
 import type { TUser } from '../utils/types';
 
-// 1. Логин
-export const loginUser = createAsyncThunk('user/login', async (data: TLoginData) => {
-  const response = await loginUserApi(data);
-  setCookie('accessToken', response.accessToken);
-  localStorage.setItem('refreshToken', response.refreshToken);
-  return response.user;
-});
+// 1. Логин (с защитой от повторной отправки)
+export const loginUser = createAsyncThunk(
+  'user/login',
+  async (data: TLoginData) => {
+    const response = await loginUserApi(data);
+    setCookie('accessToken', response.accessToken);
+    localStorage.setItem('refreshToken', response.refreshToken);
+    return response.user;
+  },
+  {
+    condition: (_data, { getState }) => {
+      const state = getState() as { user: UserState };
+      if (state.user.isAuthSubmitting) {
+        return false; // Блокируем повторный запрос
+      }
+    },
+  }
+);
 
-// 2. Регистрация
+// 2. Регистрация (с защитой от повторной отправки)
 export const registerUser = createAsyncThunk(
   'user/register',
   async (data: TRegisterData) => {
@@ -29,6 +40,14 @@ export const registerUser = createAsyncThunk(
     setCookie('accessToken', response.accessToken);
     localStorage.setItem('refreshToken', response.refreshToken);
     return response.user;
+  },
+  {
+    condition: (_data, { getState }) => {
+      const state = getState() as { user: UserState };
+      if (state.user.isAuthSubmitting) {
+        return false;
+      }
+    },
   }
 );
 
@@ -57,15 +76,17 @@ type UserState = {
   user: TUser | null;
   isAuthChecked: boolean;
   isLoading: boolean;
+  isAuthSubmitting: boolean; // <-- НОВОЕ: блокировка повторной отправки
   error: string | null;
   updateRequestId: string | null;
-  authRequestId: string | null; // <-- ДОБАВИЛИ ДЛЯ ЗАЩИТЫ getUser
+  authRequestId: string | null;
 };
 
 const initialState: UserState = {
   user: null,
   isAuthChecked: false,
   isLoading: false,
+  isAuthSubmitting: false, // <-- НОВОЕ
   error: null,
   updateRequestId: null,
   authRequestId: null,
@@ -87,32 +108,38 @@ export const userSlice = createSlice({
     builder
       // --- ЛОГИН ---
       .addCase(loginUser.pending, (state) => {
+        state.isAuthSubmitting = true;
         state.isLoading = true;
         state.error = null;
       })
       .addCase(loginUser.fulfilled, (state, action) => {
+        state.isAuthSubmitting = false;
         state.authRequestId = null;
         state.isLoading = false;
         state.user = action.payload;
         state.isAuthChecked = true;
       })
       .addCase(loginUser.rejected, (state, action) => {
+        state.isAuthSubmitting = false;
         state.isLoading = false;
         state.error = action.error.message ?? 'Ошибка авторизации';
       })
 
       // --- РЕГИСТРАЦИЯ ---
       .addCase(registerUser.pending, (state) => {
+        state.isAuthSubmitting = true;
         state.isLoading = true;
         state.error = null;
       })
       .addCase(registerUser.fulfilled, (state, action) => {
+        state.isAuthSubmitting = false;
         state.authRequestId = null;
         state.isLoading = false;
         state.user = action.payload;
         state.isAuthChecked = true;
       })
       .addCase(registerUser.rejected, (state, action) => {
+        state.isAuthSubmitting = false;
         state.isLoading = false;
         state.error = action.error.message ?? 'Ошибка регистрации';
       })
@@ -158,7 +185,8 @@ export const userSlice = createSlice({
 
       // --- ВЫХОД ---
       .addCase(logoutUser.fulfilled, (state) => {
-        state.authRequestId = null; // <-- СБРАСЫВАЕМ
+        state.isAuthSubmitting = false;
+        state.authRequestId = null;
         state.updateRequestId = null;
         state.user = null;
         state.isLoading = false;

@@ -8,6 +8,7 @@ import { ORDERS_REFRESH_INTERVAL_MS } from '../../utils/constants';
 export const ProfileOrders = (): React.JSX.Element => {
   const dispatch = useDispatch();
   const orders = useSelector((state) => state.feed.profileOrders);
+  const historyError = useSelector((state) => state.feed.historyError); // <-- ДОБАВИЛИ
 
   useEffect(() => {
     let stopped = false;
@@ -28,5 +29,14 @@ export const ProfileOrders = (): React.JSX.Element => {
     };
   }, [dispatch]);
 
-  return <ProfileOrdersUI orders={orders} />;
+  return (
+    <>
+      {historyError && (
+        <p className="text text_type_main-default text_color_error mt-5">
+          {historyError}. Попробуйте позже.
+        </p>
+      )}
+      <ProfileOrdersUI orders={orders} />
+    </>
+  );
 };
