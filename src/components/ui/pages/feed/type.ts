@@ -1,3 +1,4 @@
+// СТАЛО (правильно)
 import type { TOrder } from '@utils-types';
 
 export type FeedUIProps = {

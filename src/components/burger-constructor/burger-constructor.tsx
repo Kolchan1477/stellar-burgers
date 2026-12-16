@@ -1,35 +1,58 @@
 import { BurgerConstructorUI } from '@ui';
 import { useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 
-import type { TConstructorIngredient, TConstructorState, TOrder } from '@utils-types';
+import { createOrder, closeOrderModal } from '../../services/orderSlice';
+import { useSelector, useDispatch } from '../../services/store';
+
+import type { TConstructorIngredient } from '@utils-types';
 
 export const BurgerConstructor = (): React.JSX.Element | null => {
-  /** TODO: Взять переменные constructorItems, orderRequest и orderModalData из стора */
-  const constructorItems: TConstructorState = {
-    bun: null,
-    ingredients: [],
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+
+  const bun = useSelector((state) => state.burgerConstructor.bun);
+  const ingredients = useSelector((state) => state.burgerConstructor.ingredients);
+  const orderState = useSelector((state) => state.order);
+  const user = useSelector((state) => state.user.user);
+
+  const constructorItems = {
+    bun: bun ?? null,
+    ingredients: ingredients ?? [],
   };
-  const orderRequest = false;
-  const orderModalData: TOrder | null = null;
+
+  const orderRequest = orderState?.orderRequest ?? false;
+  const orderModalData = orderState?.orderModalData ?? null;
 
   const onOrderClick = (): void => {
-    if (!constructorItems.bun || orderRequest) return;
-    // TODO: Оформить заказ
+    // 1. СНАЧАЛА проверяем авторизацию
+    if (!user) {
+      void navigate('/login');
+      return;
+    }
+
+    // 2. Затем проверяем наличие булки и текущей загрузки
+    if (!bun || orderRequest) return;
+
+    const ingredientIds = [
+      bun._id,
+      ...ingredients.map((item: TConstructorIngredient) => item._id),
+      bun._id,
+    ];
+
+    void dispatch(createOrder(ingredientIds));
   };
 
-  const closeOrderModal = (): void => {
-    // TODO: Закрыть модальное окно и сбросить заказ
+  const closeOrderModalHandler = (): void => {
+    dispatch(closeOrderModal());
   };
 
-  const price = useMemo(
-    () =>
-      (constructorItems.bun ? constructorItems.bun.price * 2 : 0) +
-      constructorItems.ingredients.reduce(
-        (s: number, v: TConstructorIngredient) => s + v.price,
-        0
-      ),
-    [constructorItems]
-  );
+  const price = useMemo(() => {
+    return (
+      (bun ? bun.price * 2 : 0) +
+      ingredients.reduce((s: number, v: TConstructorIngredient) => s + v.price, 0)
+    );
+  }, [bun, ingredients]);
 
   return (
     <BurgerConstructorUI
@@ -38,7 +61,7 @@ export const BurgerConstructor = (): React.JSX.Element | null => {
       constructorItems={constructorItems}
       orderModalData={orderModalData}
       onOrderClick={onOrderClick}
-      closeOrderModal={closeOrderModal}
+      closeOrderModal={closeOrderModalHandler}
     />
   );
 };

@@ -1,19 +1,60 @@
 import { Preloader } from '@ui';
 import { FeedUI } from '@ui-pages';
+import { useEffect, useRef } from 'react';
 
-import type { TOrder } from '@utils-types';
+import { fetchFeeds } from '../../services/feedSlice';
+import { useSelector, useDispatch } from '../../services/store';
+import { ORDERS_REFRESH_INTERVAL_MS } from '../../utils/constants';
 
 export const Feed = (): React.JSX.Element => {
-  // TODO: Взять переменную из стора
-  const orders: TOrder[] = [];
+  const dispatch = useDispatch();
+  const orders = useSelector((state) => state.feed.orders);
+  const isLoading = useSelector((state) => state.feed.isFeedLoading);
+  const feedError = useSelector((state) => state.feed.feedError); // <-- ДОБАВИЛИ
+
+  const isLoadingRef = useRef(isLoading);
+
+  useEffect(() => {
+    isLoadingRef.current = isLoading;
+  }, [isLoading]);
 
   const handleGetFeeds = (): void => {
-    // TODO: Запросить ленту заказов
+    void dispatch(fetchFeeds());
   };
 
-  if (!orders.length) {
+  useEffect(() => {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const refresh = async (): Promise<void> => {
+      if (!isLoadingRef.current) {
+        await dispatch(fetchFeeds());
+      }
+      if (!stopped) {
+        timer = setTimeout(() => void refresh(), ORDERS_REFRESH_INTERVAL_MS);
+      }
+    };
+
+    void refresh();
+
+    return (): void => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [dispatch]);
+
+  if (!orders.length && isLoading) {
     return <Preloader />;
   }
 
-  return <FeedUI orders={orders} handleGetFeeds={handleGetFeeds} />;
+  return (
+    <>
+      {feedError && (
+        <p className="text text_type_main-default text_color_error mt-5">
+          {feedError}. Нажмите «Обновить», чтобы повторить.
+        </p>
+      )}
+      <FeedUI orders={orders} handleGetFeeds={handleGetFeeds} />
+    </>
+  );
 };
