@@ -18,6 +18,7 @@ export const RegisterUI = ({
   setPassword,
   userName,
   setUserName,
+  isAuthSubmitting = false, // <-- ДОБАВИЛИ
 }: RegisterUIProps): React.JSX.Element => (
   <main className={styles.container}>
     <div className={`pt-6 ${styles.wrapCenter}`}>
@@ -56,7 +57,13 @@ export const RegisterUI = ({
             />
           </div>
           <div className={`pb-6 ${styles.button}`}>
-            <Button type="primary" size="medium" htmlType="submit">
+            {/* <-- ДОБАВИЛИ disabled */}
+            <Button
+              type="primary"
+              size="medium"
+              htmlType="submit"
+              disabled={isAuthSubmitting}
+            >
               Зарегистрироваться
             </Button>
           </div>
