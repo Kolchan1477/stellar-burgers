@@ -10,7 +10,8 @@ export const Feed = (): React.JSX.Element => {
   const dispatch = useDispatch();
   const orders = useSelector((state) => state.feed.orders);
   const isLoading = useSelector((state) => state.feed.isFeedLoading);
-  const feedError = useSelector((state) => state.feed.feedError); // <-- ДОБАВИЛИ
+  const feedError = useSelector((state) => state.feed.feedError);
+  const catalogError = useSelector((state) => state.ingredients.error); // <-- ДОБАВИЛИ
 
   const isLoadingRef = useRef(isLoading);
 
@@ -49,6 +50,11 @@ export const Feed = (): React.JSX.Element => {
 
   return (
     <>
+      {catalogError && (
+        <p className="text text_type_main-default text_color_error mt-5">
+          Не удалось загрузить ингредиенты: {catalogError}
+        </p>
+      )}
       {feedError && (
         <p className="text text_type_main-default text_color_error mt-5">
           {feedError}. Нажмите «Обновить», чтобы повторить.

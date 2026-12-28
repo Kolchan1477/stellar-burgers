@@ -8,7 +8,8 @@ import { ORDERS_REFRESH_INTERVAL_MS } from '../../utils/constants';
 export const ProfileOrders = (): React.JSX.Element => {
   const dispatch = useDispatch();
   const orders = useSelector((state) => state.feed.profileOrders);
-  const historyError = useSelector((state) => state.feed.historyError); // <-- ДОБАВИЛИ
+  const historyError = useSelector((state) => state.feed.historyError);
+  const catalogError = useSelector((state) => state.ingredients.error); // <-- ДОБАВИЛИ
 
   useEffect(() => {
     let stopped = false;
@@ -31,6 +32,11 @@ export const ProfileOrders = (): React.JSX.Element => {
 
   return (
     <>
+      {catalogError && (
+        <p className="text text_type_main-default text_color_error mt-5">
+          Не удалось загрузить ингредиенты: {catalogError}
+        </p>
+      )}
       {historyError && (
         <p className="text text_type_main-default text_color_error mt-5">
           {historyError}. Попробуйте позже.

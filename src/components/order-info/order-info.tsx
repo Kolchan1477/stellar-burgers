@@ -13,15 +13,16 @@ export const OrderInfo = (): React.JSX.Element => {
   const dispatch = useDispatch();
 
   const { orders, profileOrders, isFeedLoading } = useSelector((state) => state.feed);
-  const { ingredients, isLoading: isIngredientsLoading } = useSelector(
-    (state) => state.ingredients
-  );
+  const {
+    ingredients,
+    isLoading: isIngredientsLoading,
+    error: catalogError, // <-- ДОБАВИЛИ
+  } = useSelector((state) => state.ingredients);
 
   const [fetchedOrder, setFetchedOrder] = useState<TOrder | null>(null);
   const [isFetching, setIsFetching] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
-  // Приоритет: если мы на /profile/orders, ищем в profileOrders
   const isProfile = location.pathname.includes('/profile/orders');
   const currentOrders = isProfile ? profileOrders : orders;
 
@@ -97,7 +98,15 @@ export const OrderInfo = (): React.JSX.Element => {
     return <Preloader />;
   }
 
-  // Показываем сообщение об ошибке, если запрос упал
+  // <-- ДОБАВИЛИ: ошибка каталога
+  if (catalogError) {
+    return (
+      <div className="text text_type_main-medium mt-10">
+        Не удалось загрузить ингредиенты: {catalogError}
+      </div>
+    );
+  }
+
   if (fetchError) {
     return (
       <div className="text text_type_main-medium mt-10">

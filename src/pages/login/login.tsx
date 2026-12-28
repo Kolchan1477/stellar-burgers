@@ -2,10 +2,10 @@ import { LoginUI } from '@ui-pages';
 import { type SyntheticEvent, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 
-import { useDispatch } from '../../services/store';
+import { useDispatch, useSelector } from '../../services/store';
 import { loginUser } from '../../services/userSlice';
 
-import type { Location } from 'react-router-dom'; // <-- Импортируем тип
+import type { Location } from 'react-router-dom';
 
 export const Login = (): React.JSX.Element => {
   const [email, setEmail] = useState('');
@@ -16,29 +16,30 @@ export const Login = (): React.JSX.Element => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // 1. Безопасно получаем путь, откуда пришел пользователь
+  // Достаем флаг отправки из Redux
+  const isAuthSubmitting = useSelector((state) => state.user.isAuthSubmitting);
+
   const from = (location.state as { from?: Location })?.from?.pathname ?? '/';
 
-  // 2. Делаем функцию асинхронной
   const handleSubmit = async (e: SyntheticEvent): Promise<void> => {
     e.preventDefault();
 
-    try {
-      // 3. Ждем выполнения запроса
-      await dispatch(loginUser({ email, password })).unwrap();
-      // Перекидываем пользователя (используем void, так как navigate асинхронный)
+    const result = await dispatch(loginUser({ email, password }));
+
+    // Игнорируем отклонение по condition (повторное нажатие)
+    if (loginUser.rejected.match(result) && result.meta.condition) {
+      return;
+    }
+
+    if (loginUser.fulfilled.match(result)) {
       void navigate(from, { replace: true });
-    } catch (err) {
-      // 4. Безопасно обрабатываем ошибку
+    } else {
       const errorMessage =
-        err instanceof Error
-          ? err.message
-          : 'Ошибка авторизации. Проверьте логин и пароль.';
+        result.error?.message ?? 'Ошибка авторизации. Проверьте логин и пароль.';
       setErrorText(errorMessage);
     }
   };
 
-  // 5. Создаем синхронную обертку для передачи в UI
   const onSubmit = (e: SyntheticEvent): void => {
     void handleSubmit(e);
   };
@@ -50,7 +51,8 @@ export const Login = (): React.JSX.Element => {
       setEmail={setEmail}
       password={password}
       setPassword={setPassword}
-      handleSubmit={onSubmit} // <-- Передаем обертку
+      handleSubmit={onSubmit}
+      isAuthSubmitting={isAuthSubmitting}
     />
   );
 };
