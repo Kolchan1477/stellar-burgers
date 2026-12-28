@@ -15,8 +15,8 @@ async function openConstructor(page: import('@playwright/test').Page): Promise<v
 
 async function addIngredient(page: import('@playwright/test').Page, name: string): Promise<void> {
   await page
-    .getByText(name, { exact: true })
-    .locator('xpath=ancestor::li')
+    .getByRole('listitem')
+    .filter({ has: page.getByText(name, { exact: true }) })
     .getByRole('button', { name: 'Добавить' })
     .click();
 }
@@ -28,8 +28,10 @@ test.describe('Конструктор бургера', () => {
     await addIngredient(page, 'Флюоресцентная булка R2-D3');
     await addIngredient(page, 'Говяжий метеорит (отбивная)');
 
-    await expect(page.getByText('Флюоресцентная булка R2-D3 (верх)').first()).toBeVisible();
-    await expect(page.getByText('Говяжий метеорит (отбивная)').last()).toBeVisible();
+    const constructor = page.getByTestId('constructor');
+
+    await expect(constructor.getByText('Флюоресцентная булка R2-D3 (верх)')).toBeVisible();
+    await expect(constructor.getByText('Говяжий метеорит (отбивная)')).toBeVisible();
   });
 });
 
@@ -41,36 +43,48 @@ test.describe('Модальное окно ингредиента', () => {
 
     await page.getByText('Флюоресцентная булка R2-D3', { exact: true }).click();
 
-    await expect(page.getByRole('heading', { name: 'Детали ингредиента' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Флюоресцентная булка R2-D3' })).toBeVisible();
-    await expect(page.getByText('643', { exact: true })).toBeVisible();
+    const modal = page.getByTestId('modal');
+    await expect(modal).toBeVisible();
+    await expect(modal.getByRole('heading', { name: 'Детали ингредиента' })).toBeVisible();
+    await expect(modal.getByRole('heading', { name: 'Флюоресцентная булка R2-D3' })).toBeVisible();
+    await expect(modal.getByText('643', { exact: true })).toBeVisible();
   });
 
   test('закрывается по кнопке-крестик', async ({ page }) => {
     await openConstructor(page);
 
     await page.getByText('Флюоресцентная булка R2-D3', { exact: true }).click();
-    await page.getByRole('button', { name: 'Закрыть' }).click();
+    const modal = page.getByTestId('modal');
+    await expect(modal).toBeVisible();
 
-    await expect(page.getByRole('heading', { name: 'Детали ингредиента' })).toBeHidden();
+    await modal.getByRole('button', { name: 'Закрыть' }).click();
+    await expect(modal).toBeHidden();
   });
 
   test('закрывается по клику на оверлей', async ({ page }) => {
     await openConstructor(page);
 
     await page.getByText('Флюоресцентная булка R2-D3', { exact: true }).click();
-    await page.locator('[class*="overlay"]').click({ position: { x: 1, y: 1 } });
+    const modal = page.getByTestId('modal');
+    await expect(modal).toBeVisible();
 
-    await expect(page.getByRole('heading', { name: 'Детали ингредиента' })).toBeHidden();
+    await page.getByTestId('modal-overlay').click({ position: { x: 1, y: 1 } });
+    await expect(modal).toBeHidden();
   });
 });
 
 test.describe('Создание заказа', () => {
   test('отображает верный номер заказа и очищает конструктор после оформления', async ({
     page,
+    context,
   }) => {
-    await page.context().addCookies([
-      { name: 'accessToken', value: 'Bearer mock-access-token', url: 'http://localhost:4000' },
+    await context.addCookies([
+      {
+        name: 'accessToken',
+        value: 'Bearer mock-access-token',
+        domain: 'localhost',
+        path: '/',
+      },
     ]);
     await page.addInitScript(() => localStorage.setItem('refreshToken', 'mock-refresh-token'));
     await openConstructor(page);
@@ -79,11 +93,14 @@ test.describe('Создание заказа', () => {
     await addIngredient(page, 'Говяжий метеорит (отбивная)');
     await page.getByRole('button', { name: 'Оформить заказ' }).click();
 
-    await expect(page.getByText('12345', { exact: true })).toBeVisible();
+    const modal = page.getByTestId('modal');
+    await expect(modal).toBeVisible();
+    await expect(modal.getByText('12345', { exact: true })).toBeVisible();
+
     await expect(page.getByText('Выберите булки').first()).toBeVisible();
     await expect(page.getByText('Выберите начинку')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Закрыть' }).click();
-    await expect(page.getByText('12345', { exact: true })).toBeHidden();
+    await modal.getByRole('button', { name: 'Закрыть' }).click();
+    await expect(modal).toBeHidden();
   });
 });
